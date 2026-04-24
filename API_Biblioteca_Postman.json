@@ -1,0 +1,389 @@
+{
+  "info": {
+    "_postman_id": "api-biblioteca-awos-2025",
+    "name": "API Biblioteca — AWOS Unidad III",
+    "description": "Colección completa de pruebas para la API Biblioteca. Incluye casos exitosos y de error. Framework: Express.js v4.18.2",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:3000/api/v1", "type": "string" },
+    { "key": "libro_id",  "value": "", "type": "string" },
+    { "key": "autor_id",  "value": "", "type": "string" },
+    { "key": "prestamo_id","value":"", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "🟢 Autores",
+      "item": [
+        {
+          "name": "01 - GET Listar autores",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/autores",
+            "description": "Lista todos los autores registrados. Espera 200 con arreglo de autores."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('success true', () => pm.expect(pm.response.json().success).to.be.true);",
+              "pm.test('datos es arreglo', () => pm.expect(pm.response.json().datos).to.be.an('array'));",
+              "if(pm.response.json().datos.length > 0) { pm.collectionVariables.set('autor_id', pm.response.json().datos[0].id); }"
+            ]}
+          }]
+        },
+        {
+          "name": "02 - POST Crear autor (exitoso)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/autores",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Jorge Luis Borges\",\n  \"correo\": \"jlborges@ejemplo.com\",\n  \"nacionalidad\": \"Argentina\",\n  \"fecha_nacimiento\": \"1899-08-24\"\n}"
+            },
+            "description": "Crea un nuevo autor. Espera 201 con datos del autor creado."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.test('success true', () => pm.expect(pm.response.json().success).to.be.true);",
+              "pm.test('tiene id', () => pm.expect(pm.response.json().datos.id).to.be.a('string'));",
+              "pm.collectionVariables.set('autor_id', pm.response.json().datos.id);"
+            ]}
+          }]
+        },
+        {
+          "name": "03 - POST Crear autor (correo duplicado) ❌",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/autores",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Borges Copia\",\n  \"correo\": \"jlborges@ejemplo.com\",\n  \"nacionalidad\": \"Argentina\",\n  \"fecha_nacimiento\": \"1899-08-24\"\n}"
+            },
+            "description": "Intenta crear autor con correo ya existente. Espera 409 Conflict."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 409 Conflict', () => pm.response.to.have.status(409));",
+              "pm.test('success false', () => pm.expect(pm.response.json().success).to.be.false);"
+            ]}
+          }]
+        },
+        {
+          "name": "04 - POST Crear autor (falta correo) ❌",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/autores",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Autor Sin Correo\",\n  \"nacionalidad\": \"México\",\n  \"fecha_nacimiento\": \"1980-01-01\"\n}"
+            },
+            "description": "Envía cuerpo sin correo. Espera 400 con detalle de validación."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));",
+              "pm.test('tiene detalles de error', () => pm.expect(pm.response.json().detalles).to.be.an('array'));"
+            ]}
+          }]
+        },
+        {
+          "name": "05 - GET Autor por ID",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/autores/{{autor_id}}",
+            "description": "Obtiene autor por ID con sus libros. Espera 200."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('tiene libros[]', () => pm.expect(pm.response.json().datos.libros).to.be.an('array'));"
+            ]}
+          }]
+        }
+      ]
+    },
+    {
+      "name": "📚 Libros",
+      "item": [
+        {
+          "name": "06 - POST Crear libro (exitoso)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/libros",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Ficciones\",\n  \"isbn\": \"978-84-206-3841-7\",\n  \"anio_publicacion\": 1944,\n  \"stock\": 3,\n  \"id_autor\": \"{{autor_id}}\"\n}"
+            },
+            "description": "Crea libro con autor asociado. Espera 201."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.test('disponibles = stock', () => { const d = pm.response.json().datos; pm.expect(d.disponibles).to.equal(d.stock); });",
+              "pm.collectionVariables.set('libro_id', pm.response.json().datos.id);"
+            ]}
+          }]
+        },
+        {
+          "name": "07 - GET Listar libros",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/libros",
+            "description": "Lista todos los libros. Espera 200."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('tiene total', () => pm.expect(pm.response.json().total).to.be.a('number'));"
+            ]}
+          }]
+        },
+        {
+          "name": "08 - GET Listar libros con filtro ?titulo=",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/libros?titulo=ficc",
+              "host": ["{{base_url}}"],
+              "path": ["libros"],
+              "query": [{ "key": "titulo", "value": "ficc" }]
+            },
+            "description": "Filtra libros por título (parcial). Espera 200 con resultados filtrados."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]}
+          }]
+        },
+        {
+          "name": "09 - GET Libro por ID",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/libros/{{libro_id}}",
+            "description": "Obtiene libro con autor incluido. Espera 200."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('tiene autor', () => pm.expect(pm.response.json().datos).to.have.property('autor'));"
+            ]}
+          }]
+        },
+        {
+          "name": "10 - GET Libro inexistente ❌",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/libros/id-que-no-existe-00000",
+            "description": "ID inválido. Espera 404 Not Found."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));",
+              "pm.test('success false', () => pm.expect(pm.response.json().success).to.be.false);"
+            ]}
+          }]
+        },
+        {
+          "name": "11 - POST Crear libro (ISBN duplicado) ❌",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/libros",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Ficciones Copia\",\n  \"isbn\": \"978-84-206-3841-7\",\n  \"anio_publicacion\": 1944,\n  \"stock\": 1\n}"
+            },
+            "description": "ISBN ya registrado. Espera 409 Conflict."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 409', () => pm.response.to.have.status(409));"
+            ]}
+          }]
+        },
+        {
+          "name": "12 - PUT Actualizar libro",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/libros/{{libro_id}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Ficciones (Edición revisada)\",\n  \"stock\": 5\n}"
+            },
+            "description": "Actualiza campos parciales del libro. Espera 200."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('título actualizado', () => pm.expect(pm.response.json().datos.titulo).to.include('revisada'));"
+            ]}
+          }]
+        }
+      ]
+    },
+    {
+      "name": "🔄 Préstamos",
+      "item": [
+        {
+          "name": "13 - POST Crear préstamo (exitoso)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/prestamos",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_libro\": \"{{libro_id}}\",\n  \"nombre_usuario\": \"María López\",\n  \"correo_usuario\": \"mlopez@correo.com\",\n  \"fecha_devolucion\": \"2026-12-31\"\n}"
+            },
+            "description": "Crea préstamo y decrementa disponibles. Espera 201."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.test('estado activo', () => pm.expect(pm.response.json().datos.estado).to.equal('activo'));",
+              "pm.collectionVariables.set('prestamo_id', pm.response.json().datos.id);"
+            ]}
+          }]
+        },
+        {
+          "name": "14 - POST Préstamo fecha inválida ❌",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/prestamos",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_libro\": \"{{libro_id}}\",\n  \"nombre_usuario\": \"Test\",\n  \"correo_usuario\": \"test@test.com\",\n  \"fecha_devolucion\": \"2020-01-01\"\n}"
+            },
+            "description": "Fecha de devolución en el pasado. Espera 400."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]}
+          }]
+        },
+        {
+          "name": "15 - GET Listar préstamos activos",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/prestamos?estado=activo",
+              "host": ["{{base_url}}"],
+              "path": ["prestamos"],
+              "query": [{ "key": "estado", "value": "activo" }]
+            },
+            "description": "Filtra préstamos por estado activo. Espera 200."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('todos activos', () => { pm.response.json().datos.forEach(p => pm.expect(p.estado).to.equal('activo')); });"
+            ]}
+          }]
+        },
+        {
+          "name": "16 - PUT Devolver libro",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/prestamos/{{prestamo_id}}/devolver",
+            "description": "Registra devolución y actualiza disponibles. Espera 200."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('estado devuelto', () => pm.expect(pm.response.json().datos.estado).to.equal('devuelto'));",
+              "pm.test('tiene fecha_devolucion_real', () => pm.expect(pm.response.json().datos.fecha_devolucion_real).to.be.a('string'));"
+            ]}
+          }]
+        },
+        {
+          "name": "17 - PUT Devolver libro ya devuelto ❌",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/prestamos/{{prestamo_id}}/devolver",
+            "description": "Intenta devolver un libro ya devuelto. Espera 409."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 409', () => pm.response.to.have.status(409));"
+            ]}
+          }]
+        },
+        {
+          "name": "18 - DELETE Libro con préstamo activo ❌",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/libros/{{libro_id}}",
+            "description": "No debe eliminar libro con préstamo activo. NOTA: ejecutar ANTES de devolver. Espera 409 ó 200 si ya fue devuelto."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status es 409 o 200', () => { pm.expect([200, 409]).to.include(pm.response.code); });"
+            ]}
+          }]
+        }
+      ]
+    },
+    {
+      "name": "⚠️ Errores generales",
+      "item": [
+        {
+          "name": "19 - GET Ruta inexistente ❌",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:3000/api/v1/noexiste",
+            "description": "Ruta no registrada. Espera 404."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]}
+          }]
+        },
+        {
+          "name": "20 - POST Libro body vacío ❌",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/libros",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "description": "Body vacío, faltan campos requeridos. Espera 400 con array de errores."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));",
+              "pm.test('detalles no vacío', () => pm.expect(pm.response.json().detalles.length).to.be.above(0));"
+            ]}
+          }]
+        }
+      ]
+    }
+  ]
+}
